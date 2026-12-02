@@ -1852,7 +1852,7 @@ function Chatify:GetOptions()
                             automationSafety = {
                                 order = 7,
                                 type = "description",
-                                name = T("Say, Yell and other hardware-restricted channels are never sent from a timer. Automation pauses on those chunks and waits for your Send click."),
+                                name = T("Say, Yell, Emote and other hardware-restricted channels are never sent from a timer. Automation pauses on those chunks and waits for your Send click."),
                             },
                         },
                     },
