@@ -587,7 +587,7 @@ Locale:RegisterLocale("ukUA", {
     ["Auto-start After Split"] = "Автозапуск після розбиття",
     ["Resume After Manual Chunk"] = "Продовжувати після ручної частини",
     ["Resume After Chat Lockdown"] = "Продовжувати після блокування чату",
-    ["Automation works for channels that WoW allows addons to send without a hardware click. Say, Yell and other restricted channels pause and wait for manual Send."] = "Автоматизація працює для каналів, які WoW дозволяє надсилати без ручного натискання. Say, Yell та інші обмежені канали ставлять чергу на паузу й очікують ручного надсилання.",
+    ["Automation works for channels that WoW allows addons to send without a hardware click. Say, Yell, Emote and other restricted channels pause and wait for manual Send."] = "Автоматизація працює для каналів, які WoW дозволяє надсилати без ручного натискання. Say, Yell, Emote та інші обмежені канали ставлять чергу на паузу й очікують ручного надсилання.",
     ["Start Auto Send"] = "Запустити автонадсилання",
     ["Stop Auto Send"] = "Зупинити автонадсилання",
     ["Resume Auto Send"] = "Продовжити автонадсилання",
@@ -618,7 +618,7 @@ Locale:RegisterLocale("ukUA", {
     ["Start queue automation immediately after you press Split / Refresh Preview."] = "Запускати автоматизацію черги одразу після натискання «Розбити / оновити перегляд».",
     ["When automation pauses for a channel that needs a manual click, continue the queue after you send that chunk manually."] = "Якщо автоматизація зупинилася на каналі, що потребує ручного натискання, продовжувати чергу після ручного надсилання цієї частини.",
     ["Keep the automation queue waiting while WoW blocks addon chat, then continue automatically when sending becomes available again."] = "Залишати чергу в очікуванні, поки WoW блокує чат адонів, і автоматично продовжувати після зняття блокування.",
-    ["Say, Yell and other hardware-restricted channels are never sent from a timer. Automation pauses on those chunks and waits for your Send click."] = "Say, Yell та інші канали з вимогою ручного натискання ніколи не надсилаються таймером. Автоматизація зупиняється на таких частинах і чекає кнопки надсилання.",
+    ["Say, Yell, Emote and other hardware-restricted channels are never sent from a timer. Automation pauses on those chunks and waits for your Send click."] = "Say, Yell, Emote та інші канали з вимогою ручного натискання ніколи не надсилаються таймером. Автоматизація зупиняється на таких частинах і чекає кнопки надсилання.",
     ["Preview rebuilt with the new settings."] = "Перегляд перебудовано з новими налаштуваннями.",
     ["Chunk sent."] = "Частину надіслано.",
     ["LONG_MESSAGE_COMPOSER_HELP"] = [[РЕДАКТОР ДОВГИХ ПОВІДОМЛЕНЬ
@@ -640,7 +640,7 @@ Locale:RegisterLocale("ukUA", {
 «Переходити після надсилання» вибирає наступну частину після успішного ручного надсилання. «Захищати останню частину» вимикає повторне надсилання фінальної частини. Перехід до іншої частини, перебудова або очищення знімають блокування.
 
 Автоматизація
-Автоматизація черги може надсилати підготовлені частини по черзі із заданою затримкою. Say, Yell та інші канали, що потребують ручного натискання, ставлять чергу на паузу. Після ручного надсилання можна автоматично продовжити чергу. Під час блокування чату черга може залишатися на паузі або очікувати зняття блокування залежно від налаштувань.
+Автоматизація черги може надсилати підготовлені частини по черзі із заданою затримкою. Say, Yell, Emote та інші канали, що потребують ручного натискання, ставлять чергу на паузу. Після ручного надсилання можна автоматично продовжити чергу. Під час блокування чату черга може залишатися на паузі або очікувати зняття блокування залежно від налаштувань.
 
 Поточний чат
 «Взяти з поточного чату» копіює поточну чернетку Blizzard, активний канал і отримувача шепоту, якщо вони доступні, не очищаючи звичайне поле чату.

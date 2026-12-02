@@ -1,3 +1,8 @@
+## Unreleased — Retail 12.1.7 support
+
+- **Retail 12.1.7:** the TOC now lists Interface `120107`, so the live client no longer marks Chatify as out of date. `120105`, `120100` and `120007` stay as fallbacks.
+- **Composer queue automation:** 12.1.7 made `/emote` (EMOTE) require a hardware click, like Say, Yell and channels. Automation now pauses on Emote chunks and waits for a manual **Send** instead of triggering an `ADDON_ACTION_BLOCKED` error. A new probe keeps the restricted chat-type list covered.
+
 ## Unreleased — Left side makes room next to every chat window
 
 - Choosing **Left** for the quick chat buttons now makes room by itself for **every** chat window: the main/docked chat, each undocked window, temporary whisper windows and an undocked combat log. A window that sits too close to the left screen edge is moved right just far enough (out of combat), and its screen clamp keeps it from being dragged back under the buttons. Docked tabs move with the dock; closed windows are left alone. There is no separate option.

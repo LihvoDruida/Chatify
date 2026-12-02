@@ -587,7 +587,7 @@ Locale:RegisterLocale("enUS", {
     ["Auto-start After Split"] = "Auto-start After Split",
     ["Resume After Manual Chunk"] = "Resume After Manual Chunk",
     ["Resume After Chat Lockdown"] = "Resume After Chat Lockdown",
-    ["Automation works for channels that WoW allows addons to send without a hardware click. Say, Yell and other restricted channels pause and wait for manual Send."] = "Automation works for channels that WoW allows addons to send without a hardware click. Say, Yell and other restricted channels pause and wait for manual Send.",
+    ["Automation works for channels that WoW allows addons to send without a hardware click. Say, Yell, Emote and other restricted channels pause and wait for manual Send."] = "Automation works for channels that WoW allows addons to send without a hardware click. Say, Yell, Emote and other restricted channels pause and wait for manual Send.",
     ["Start Auto Send"] = "Start Auto Send",
     ["Stop Auto Send"] = "Stop Auto Send",
     ["Resume Auto Send"] = "Resume Auto Send",
@@ -618,7 +618,7 @@ Locale:RegisterLocale("enUS", {
     ["Start queue automation immediately after you press Split / Refresh Preview."] = "Start queue automation immediately after you press Split / Refresh Preview.",
     ["When automation pauses for a channel that needs a manual click, continue the queue after you send that chunk manually."] = "When automation pauses for a channel that needs a manual click, continue the queue after you send that chunk manually.",
     ["Keep the automation queue waiting while WoW blocks addon chat, then continue automatically when sending becomes available again."] = "Keep the automation queue waiting while WoW blocks addon chat, then continue automatically when sending becomes available again.",
-    ["Say, Yell and other hardware-restricted channels are never sent from a timer. Automation pauses on those chunks and waits for your Send click."] = "Say, Yell and other hardware-restricted channels are never sent from a timer. Automation pauses on those chunks and waits for your Send click.",
+    ["Say, Yell, Emote and other hardware-restricted channels are never sent from a timer. Automation pauses on those chunks and waits for your Send click."] = "Say, Yell, Emote and other hardware-restricted channels are never sent from a timer. Automation pauses on those chunks and waits for your Send click.",
     ["Preview rebuilt with the new settings."] = "Preview rebuilt with the new settings.",
     ["Chunk sent."] = "Chunk sent.",
     ["LONG_MESSAGE_COMPOSER_HELP"] = [[LONG MESSAGE COMPOSER
@@ -640,7 +640,7 @@ Sending
 Advance After Send selects the next chunk after a successful manual send. Protect Final Chunk disables Send after the final chunk to reduce accidental duplicates. Browsing to another chunk, rebuilding or clearing unlocks it.
 
 Automation
-Queue Automation can send prepared chunks in order with a configurable delay. Say, Yell and any other hardware-restricted chat type pause the queue and require a manual Send click. Resume After Manual Chunk can continue automation after that click. Chat lockdown can either pause the queue or wait and resume automatically, depending on your setting.
+Queue Automation can send prepared chunks in order with a configurable delay. Say, Yell, Emote and any other hardware-restricted chat type pause the queue and require a manual Send click. Resume After Manual Chunk can continue automation after that click. Chat lockdown can either pause the queue or wait and resume automatically, depending on your setting.
 
 Current chat
 Use Current Chat copies the current Blizzard chat draft, active channel and whisper target when available without clearing the normal chat box.

@@ -111,11 +111,21 @@ local function ScheduleAfter(delay, callback)
     return true
 end
 
+-- Chat types that are hardware-event restricted on current clients in at least
+-- some contexts. Timed sends must never assume they are safe. Retail 12.1.7
+-- added EMOTE to the list; the gate is applied on every client because a
+-- needless pause is harmless while a blocked send raises ADDON_ACTION_BLOCKED.
+local HARDWARE_EVENT_CHAT_TYPES = {
+    SAY = true,
+    YELL = true,
+    CHANNEL = true,
+    EMOTE = true,
+}
+
 local function AutomationNeedsHardwareEvent(chatType)
-    -- These channels are hardware-event restricted on current clients in at
-    -- least some contexts. Timed sends must never assume they are safe.
-    return chatType == "SAY" or chatType == "YELL" or chatType == "CHANNEL"
+    return type(chatType) == "string" and HARDWARE_EVENT_CHAT_TYPES[chatType:upper()] == true
 end
+ns.ComposerAutomationNeedsHardwareEvent = AutomationNeedsHardwareEvent
 
 local function GetProfile()
     local db = Chatify.db and Chatify.db.profile
@@ -845,7 +855,7 @@ function Composer:Open(options)
 
     local automationHint = AceGUI:Create("Label")
     automationHint:SetFullWidth(true)
-    local automationHintText = T("Automation works for channels that WoW allows addons to send without a hardware click. Say, Yell and other restricted channels pause and wait for manual Send.")
+    local automationHintText = T("Automation works for channels that WoW allows addons to send without a hardware click. Say, Yell, Emote and other restricted channels pause and wait for manual Send.")
     if type(ns.IsFeatureRisky) == "function" and ns.IsFeatureRisky("composerAutomation") then
         local warning = type(ns.GetFeatureWarningText) == "function" and ns.GetFeatureWarningText("composerAutomation") or nil
         if type(warning) == "string" and warning ~= "" then
