@@ -206,7 +206,7 @@ function M.install(mode)
     G.UnitClass = function() return "Warrior", "WARRIOR", 1 end
     G.GetRealmName = function() return "Realm" end
     G.GetLocale = function() return "enUS" end
-    G.GetBuildInfo = function() return "12.1.0", "68914", "Aug 05 2026", 120100 end
+    G.GetBuildInfo = function() return "12.1.7", "71240", "Dec 01 2026", 120107 end
     G.Ambiguate = function(n) return n end
     G.IsShiftKeyDown = function() return false end
     G.IsControlKeyDown = function() return false end
@@ -368,7 +368,7 @@ function M.install(mode)
             end
             return true
         end
-        G.GetBuildInfo = function() return "12.1.0", "68914", "Aug 05 2026", 120100 end
+        G.GetBuildInfo = function() return "12.1.7", "71240", "Dec 01 2026", 120107 end
         G.WOW_PROJECT_ID = 1
         G.WOW_PROJECT_MAINLINE = 1
         G.ChatFrameUtil = {
