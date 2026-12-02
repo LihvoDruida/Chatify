@@ -12,7 +12,7 @@ and security probes are retried rather than freezing an early negative result.
 
 | Target | TOC | Interfaces | Validation scope |
 | --- | --- | --- | --- |
-| Retail / Midnight, PTR | `Chatify.toc` | 120100, 120105, 120007 | offline runtime fixtures |
+| Retail / Midnight (12.1.7 live), 12.1.x/12.0.7 fallback | `Chatify.toc` | 120107, 120105, 120100, 120007 | offline runtime fixtures |
 | Forever / Camelot | `Chatify_Camelot.toc` | 16001 | offline beta fixtures, generic TOC fallback |
 | Classic Era / Hardcore / Season of Discovery | `Chatify_Vanilla.toc` | 11509, 11508 | shared Era API fixtures |
 | Burning Crusade Classic Anniversary | `Chatify_TBC.toc` | 20506 | offline runtime fixture |

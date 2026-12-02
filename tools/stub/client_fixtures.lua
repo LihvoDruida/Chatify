@@ -1,7 +1,7 @@
 -- Explicit client fixtures. These describe test inputs, not live certification.
 local M = {}
 M.order = {
-    "retail", "retail-ptr", "retail-12.0", "retail-11", "retail-no-project",
+    "retail", "retail-12.1.5", "retail-12.1.0", "retail-12.0", "retail-11", "retail-no-project",
     "era", "hardcore", "sod", "tbc", "wrath", "titan", "cata", "mists",
     "mists-reused-project", "future-era", "future-mists",
     "forever", "forever-generic", "forever-project", "forever-marker",
@@ -9,8 +9,9 @@ M.order = {
 }
 -- interface, project, expected identity, TOC, protected, legacy APIs
 M.cases = {
-    retail = { 120100, 1, "retail", "Chatify.toc", true },
-    ["retail-ptr"] = { 120105, 1, "retail", "Chatify.toc", true },
+    retail = { 120107, 1, "retail", "Chatify.toc", true },
+    ["retail-12.1.5"] = { 120105, 1, "retail", "Chatify.toc", true },
+    ["retail-12.1.0"] = { 120100, 1, "retail", "Chatify.toc", true },
     ["retail-12.0"] = { 120007, 1, "retail", "Chatify.toc", true },
     ["retail-11"] = { 110207, 1, "retail", "Chatify.toc", false, true },
     ["retail-no-project"] = { 110100, false, "retail", "Chatify.toc", false },
@@ -29,7 +30,7 @@ M.cases = {
     ["forever-generic"] = { 16001, 1, "forever", "Chatify.toc", true },
     ["forever-project"] = { 0, 18, "forever", "Chatify.toc", true },
     ["forever-marker"] = { 0, 1, "forever", "Chatify_Camelot.toc", true },
-    plunderstorm = { 120100, 3, "plunderstorm", "Chatify.toc", true },
+    plunderstorm = { 120107, 3, "plunderstorm", "Chatify.toc", true },
     ["minimal-classic"] = { 11509, 2, "vanilla", "Chatify.toc", false, true },
     unknown = { 0, 999, "unknown", "Chatify.toc", false, true },
 }
