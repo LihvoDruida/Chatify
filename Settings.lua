@@ -2503,6 +2503,11 @@ function Chatify:GetOptions()
                                 name = T("Word / Phrase"),
                                 type = "input",
                                 width = "full",
+                                -- An empty rule can never match; keep the old text instead.
+                                validate = function(info, val)
+                                    if TrimInput(val) ~= "" then return true end
+                                    return T("Enter a word or phrase. To stop using a rule, untick Enabled or remove it.")
+                                end,
                                 set = function(info, val)
                                     local rule = GetSelectedMentionRule(self.db.profile)
                                     if rule then
@@ -2553,7 +2558,26 @@ function Chatify:GetOptions()
                                 desc = T("Comma-separated. Supported: GUILD, PARTY, RAID, INSTANCE, WHISPER, CHANNEL, TRADE, SERVICES, GENERAL, COMMUNITY, SAY, YELL, ALL."),
                                 type = "input",
                                 width = "full",
-                                set = function(info, val) local rule = GetSelectedMentionRule(self.db.profile); if rule then rule.channels = TrimInput(val) end end,
+                                -- Unknown names were silently ignored, leaving a rule that never fires.
+                                validate = function(info, val)
+                                    local known = { ALL = true, GUILD = true, OFFICER = true, PARTY = true, RAID = true,
+                                        INSTANCE = true, WHISPER = true, CHANNEL = true, TRADE = true, SERVICES = true,
+                                        GENERAL = true, LFG = true, LOOKINGFORGROUP = true, COMMUNITY = true, SAY = true,
+                                        YELL = true, LOOT = true, OTHER = true }
+                                    local unknown = {}
+                                    for token in TrimInput(val):gmatch("[^,%s]+") do
+                                        if not known[token:upper()] then unknown[#unknown + 1] = token end
+                                    end
+                                    if #unknown == 0 then return true end
+                                    return T("Unknown channel:") .. " " .. table.concat(unknown, ", ")
+                                end,
+                                set = function(info, val)
+                                    local rule = GetSelectedMentionRule(self.db.profile)
+                                    if not rule then return end
+                                    local tokens = {}
+                                    for token in TrimInput(val):gmatch("[^,%s]+") do tokens[#tokens + 1] = token:upper() end
+                                    rule.channels = #tokens > 0 and table.concat(tokens, ",") or "ALL"
+                                end,
                                 get = function(info) local rule = GetSelectedMentionRule(self.db.profile); return rule and rule.channels or "ALL" end,
                             },
                             mentionIgnoreCase = {

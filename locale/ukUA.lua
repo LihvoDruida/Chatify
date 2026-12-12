@@ -793,4 +793,6 @@ Locale:RegisterLocale("ukUA", {
     ["Restore common message groups on the main chat frame?"] = "Відновити стандартні групи повідомлень у головному вікні чату?",
     ["Only used when the guild whitelist is disabled."] = "Використовується лише тоді, коли білий список гільдії вимкнено.",
     ["Filter Engine 3.0 removes readable matched lines through the safest available path. Blizzard-protected/secret payloads are skipped rather than forced open."] = "Filter Engine 3.0 прибирає читабельні рядки, що збіглися, найбезпечнішим доступним способом. Захищені Blizzard (секретні) дані пропускаються, а не відкриваються примусово.",
+    ["Enter a word or phrase. To stop using a rule, untick Enabled or remove it."] = "Введіть слово або фразу. Щоб не використовувати правило, зніміть «Увімкнено» або видаліть його.",
+    ["Unknown channel:"] = "Невідомий канал:",
 })

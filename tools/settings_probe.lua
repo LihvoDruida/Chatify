@@ -300,6 +300,19 @@ if ui.options.args.channels then
             and row.info[3] and tostring(row.info[3]):find("^row_")))
     end
 end
+if ui.options.args.mentions then
+    addon.db.profile.mentionRules = {}
+    ui:Apply(find("mentions", "addMentionRule"), "Probe")
+    local rule = addon.db.profile.mentionRules[1]
+    check("mention rule added", rule and rule.text == "Probe")
+    check("empty mention text rejected", ui:Apply(find("mentions", "mentionText"), "   ") == false and rule.text == "Probe")
+    local before = rule.channels
+    check("unknown mention channel rejected", ui:Apply(find("mentions", "mentionChannels"), "guild, tarde") == false
+        and rule.channels == before)
+    check("mention channels normalised", ui:Apply(find("mentions", "mentionChannels"), "guild, say") == true
+        and rule.channels == "GUILD,SAY")
+    addon.db.profile.mentionRules = {}
+end
 check("feature availability lives in diagnostics", ui.options.args.availability == nil)
 ui:SelectPage("overview"); ui:Rebuild(true)
 check("navigation rebuild has no errors", ui.lastError == nil)
