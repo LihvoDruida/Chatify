@@ -175,6 +175,26 @@ db.mentionRules = {
 }
 ns.RefreshMentionRuntime()
 
+-- Ignore Case must fold Cyrillic too (Lua's string.lower is ASCII-only).
+db.mentionRules = {
+    { text = "ключ", color = "ffd700", sound = "None", channels = "SAY",
+      ignoreCase = true, wholeWord = true, enabled = true },
+}
+ns.RefreshMentionRuntime()
+check("Cyrillic rule matches an uppercase message",
+    ns.ApplyMentionRules("Де КЛЮЧ?", "CHAT_MSG_SAY", "Bob") == "Де |cffffd700КЛЮЧ|r?",
+    ns.ApplyMentionRules("Де КЛЮЧ?", "CHAT_MSG_SAY", "Bob"))
+db.mentionRules[1].ignoreCase = false
+ns.RefreshMentionRuntime()
+check("case-sensitive Cyrillic rule keeps exact casing",
+    ns.ApplyMentionRules("Де КЛЮЧ?", "CHAT_MSG_SAY", "Bob") == "Де КЛЮЧ?")
+db.mentionRules = {
+    { text = "Malivil", color = "ffd700", sound = "None",
+      channels = "GUILD,PARTY,RAID,INSTANCE,WHISPER,CHANNEL,COMMUNITY,SAY,YELL",
+      ignoreCase = true, wholeWord = true, enabled = true },
+}
+ns.RefreshMentionRuntime()
+
 -- 3. Channel scoping still applies on the filter path, which is what runs on
 --    clients where the message-event filters are available.
 db.mentionRules[1].channels = "GUILD"

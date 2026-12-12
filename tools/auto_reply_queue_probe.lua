@@ -163,6 +163,19 @@ ticker()
 check(#sent == beforeBoth + 1, "deduplicate multi-channel pending return")
 check(char.pendingWhispers["Both-Realm"] == nil and char.pendingGuildMentions["Both-Realm"] == nil,
     "clear both pending channels")
+-- Guild mentions need the whole player name and the master Auto Reply switch.
+char.pendingGuildMentions = {}
+db.busyMode = true
+advance(310)
+events.CHAT_MSG_GUILD("CHAT_MSG_GUILD", "Tester, ready?", "Whole-Realm")
+check(char.pendingGuildMentions["Whole-Realm"] ~= nil, "whole-name guild mention is tracked")
+events.CHAT_MSG_GUILD("CHAT_MSG_GUILD", "Testers assemble", "Partial-Realm")
+check(char.pendingGuildMentions["Partial-Realm"] == nil, "name inside a longer word is not a mention")
+db.enabled = false
+events.CHAT_MSG_GUILD("CHAT_MSG_GUILD", "Tester, ready?", "Off-Realm")
+check(char.pendingGuildMentions["Off-Realm"] == nil, "guild reply respects the master switch")
+db.enabled, db.busyMode = true, false
+char.pendingGuildMentions = {}
 -- Explicit failed send, not merely a restricted API, must be retried.
 db.busyMode = true
 advance(310)
