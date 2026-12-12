@@ -114,7 +114,7 @@ ui.confirm.callback = nil; ui.confirm:Hide(); doReset()
 check('standalone reset and Blizzard default share reset', addon.db.profile.lineSpacing == 0 and resets == 2)
 
 -- Unavailable features must be explainable without pretending an unsupported API exists.
-local capability = row('availability', 'capabilities')
+local capability = row('maintenance', 'capabilities')
 local explanation = ui:Evaluate(capability.option, 'name', capability.info, '')
 check('feature availability uses the same capability model', explanation:find('Whisper Auto Reply', 1, true) ~= nil)
 local support = ns.GetFeatureSupport('autoReplyWhisper')

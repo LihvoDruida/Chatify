@@ -553,15 +553,31 @@ local function IsPlayerMentioned(message)
         return false
     end
 
+    -- Whole-name match only: a short name such as "Al" must not fire on "all".
+    -- Any letter byte (ASCII alphanumeric or part of a UTF-8 sequence) next to
+    -- the match means it is a fragment of a longer word.
     local ok, found = pcall(function()
-        return string_find(string_lower(safeMessage), string_lower(playerName), 1, true) ~= nil
+        local haystack, needle = string_lower(safeMessage), string_lower(playerName)
+        if needle == "" then return false end
+        local start = 1
+        while true do
+            local s, e = string_find(haystack, needle, start, true)
+            if not s then return false end
+            local before, after = haystack:sub(s - 1, s - 1), haystack:sub(e + 1, e + 1)
+            local function isWordByte(ch)
+                return ch ~= "" and (ch:match("[%w_]") ~= nil or ch:byte() >= 128)
+            end
+            if not isWordByte(before) and not isWordByte(after) then return true end
+            start = s + 1
+        end
     end)
     return ok and found or false
 end
 
 local function SendGuildAutoReply(sender)
     local db = DB()
-    if not db or not db.autoReply or not db.autoReply.guildReplyEnabled then
+    -- The guild option is a sub-setting of Auto Reply: the master switch wins.
+    if not db or not db.autoReply or not db.autoReply.enabled or not db.autoReply.guildReplyEnabled then
         return
     end
 

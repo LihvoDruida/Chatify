@@ -26,6 +26,9 @@ local adaptiveThrottle = MIN_THROTTLE
 
 local soundQueue = {}
 local isQueueProcessing = false
+-- Bumped on disable so a timer left over from an earlier chain cannot keep
+-- playing in parallel with a new one (doubling the playback rate).
+local queueGeneration = 0
 local MAX_QUEUE_SIZE = 4
 
 local eventMap = {
@@ -127,8 +130,12 @@ local function ProcessQueue()
     end
 
     isQueueProcessing = true
+    local generation = queueGeneration
 
     local function PlayNext()
+        if generation ~= queueGeneration then
+            return
+        end
         if #soundQueue == 0 then
             isQueueProcessing = false
             return
@@ -414,4 +421,5 @@ function Sounds:OnDisable()
     self:UnregisterAllEvents()
     soundQueue = {}
     isQueueProcessing = false
+    queueGeneration = queueGeneration + 1
 end
