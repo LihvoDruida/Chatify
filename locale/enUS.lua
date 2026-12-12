@@ -793,4 +793,6 @@ Closing Composer hides it instead of discarding the current draft and preview. C
     ["Restore common message groups on the main chat frame?"] = "Restore common message groups on the main chat frame?",
     ["Only used when the guild whitelist is disabled."] = "Only used when the guild whitelist is disabled.",
     ["Filter Engine 3.0 removes readable matched lines through the safest available path. Blizzard-protected/secret payloads are skipped rather than forced open."] = "Filter Engine 3.0 removes readable matched lines through the safest available path. Blizzard-protected/secret payloads are skipped rather than forced open.",
+    ["Enter a word or phrase. To stop using a rule, untick Enabled or remove it."] = "Enter a word or phrase. To stop using a rule, untick Enabled or remove it.",
+    ["Unknown channel:"] = "Unknown channel:",
 })
