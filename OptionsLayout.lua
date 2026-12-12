@@ -4,6 +4,7 @@ local _, ns = ...
 local Layout = {}
 ns.OptionsLayout = Layout
 local function T(text) return ns.Locale:Get(text) end
+local unpack = unpack or table.unpack
 
 function Layout:Apply(options)
     local old = options.args
@@ -28,8 +29,8 @@ function Layout:Apply(options)
         end
     end
     root.settingsHelp = { type = "description", order = 1,
-        name = T("Choose a section or search settings. Use Apply/Enter for text; number fields save with Enter or when you leave them. Channel labels also save on blur. Esc cancels edits. Reset requires confirmation.") }
-    root.groupLanguage.order = 2
+        name = T("Pick a section on the left or type in the search box. Text fields save with Enter or Apply, Esc cancels an edit. Hover any setting to read its help. Shift + mouse wheel adjusts a slider.") }
+    root.groupLanguage.order = 30
     root.groupLanguage.args.languageOverride.sorting = ns.Locale.order
 
     local appearance = page("appearance", "Appearance", 10)
@@ -69,7 +70,7 @@ function Layout:Apply(options)
         { "quickChatButtonSide", "quickChatButtonAlign", "quickChatButtonAvoidNative", "quickChatButtonGap", "quickChatButtonXOffset", "quickChatButtonYOffset", "quickChatButtonSpacing", "quickChatResetPlacement" })
 
     page("channels", "Channel Names", 40, old.tabChannels)
-    page("composer", "Message Composer", 50, old.tabComposer)
+    page("composer", "Message Composer", 90, old.tabComposer)
     local composer = root.composer.args.groupComposer.args
     move(composer, group(root.composer.args, "composerFormat", "Message Format", 2),
         { "chunkLimit", "continuation", "showCounter", "spellcheckIntegration", "perLineHelp" })
@@ -77,7 +78,7 @@ function Layout:Apply(options)
         { "defaultChannel", "importCurrentDraft", "autoPreview", "autoAdvance", "lockFinalChunk", "rememberWhisperTarget" })
     root.composer.args.groupComposerAutomation.order = 4
 
-    page("filters", "Spam & System Filters", 60, tools.groupSpam)
+    page("filters", "Spam & System Filters", 50, tools.groupSpam)
     local spam = root.filters.args
     spam.spamCore.order, spam.spamKeywordList.order, spam.spamThrottle.order = 1, 2, 3
     spam.spamWhitelist.order, spam.spamChannels.order = 4, 5
@@ -118,7 +119,7 @@ function Layout:Apply(options)
     end
     spam.spamChannels.args.scanGuild.desc = T("Disable the Guild / Officer whitelist to filter guild messages.")
 
-    page("mentions", "Mention Manager", 70, old.tabMentions)
+    page("mentions", "Mention Manager", 60, old.tabMentions)
     local edit = root.mentions.args.groupMentionEdit
     edit.disabled = function()
         local rules = ns.Chatify.db.profile.mentionRules
@@ -127,12 +128,12 @@ function Layout:Apply(options)
     for _, key in ipairs({ "selectedMentionRule", "removeMentionRule" }) do
         root.mentions.args.groupMentionRules.args[key].disabled = edit.disabled
     end
-    page("sounds", "Sounds", 80, old.tabSounds)
+    page("sounds", "Sounds", 70, old.tabSounds)
     for _, option in pairs(root.sounds.args.groupSoundChannels.args) do
         if option.type == "select" then option.chatifySound = true end
     end
     edit.args.mentionSound.chatifySound = true
-    page("autoReply", "Auto Reply", 90, old.tabAutoReply)
+    page("autoReply", "Auto Reply", 80, old.tabAutoReply)
     local reply = root.autoReply.args.groupReplyBehaviour.args
     move(reply, group(root.autoReply.args, "replyDelivery", "Recipients & Cooldown", 2),
         { "onlyFriends", "guildReplyEnabled", "autoNotify", "cooldown" })
@@ -152,7 +153,8 @@ function Layout:Apply(options)
 
     -- Explain unavailable controls using the very same capability result that
     -- powers runtime diagnostics and protected-client shortcut routing.
-    local availability = page("availability", "Feature Availability", 125)
+    local maintenance = page("maintenance", "Compatibility & Diagnostics", 130)
+    local availability = group(maintenance, "availability", "Feature Availability", 0)
     local features = {
         { "autoReplyWhisper", "Whisper Auto Reply" },
         { "autoReplyBNet", "Battle.net Auto Reply" },
@@ -189,9 +191,9 @@ function Layout:Apply(options)
         end,
     }
 
-    local maintenance = page("maintenance", "Compatibility & Diagnostics", 130)
     maintenance.groupSafety, maintenance.groupMaintenance = general.groupSafety, setup.groupMaintenance
     maintenance.groupSafety.order, maintenance.groupMaintenance.order = 1, 3
+    maintenance.availability.order = 0.5
     maintenance.spamDebug = spam.spamDebug
     spam.spamDebug = nil
     maintenance.spamDebug.order = 2
@@ -203,6 +205,106 @@ function Layout:Apply(options)
         { "PrintSavedVariablesReport", "Print Saved Settings Report" },
         { "PrintChatEntryTrace", "Print Chat Entry Trace" } }) do
         reports[entry[1]] = { type = "execute", order = i, name = T(entry[2]), func = entry[1] }
+    end
+
+    -- Each channel type is one row: its name, mode and live preview together
+    -- instead of a section header, a "Mode" dropdown and a separate preview.
+    for _, sectionKey in ipairs({ "groupChannelBuiltin", "groupChannelNamed" }) do
+        local section = root.channels.args[sectionKey]
+        for _, rowGroup in pairs(section and section.args or {}) do
+            local mode = type(rowGroup) == "table" and rowGroup.args and rowGroup.args.mode
+            local preview = mode and rowGroup.args.preview
+            if rowGroup.type == "group" and mode and preview and preview.hidden == nil then
+                local title, describe = rowGroup.name, preview.name
+                rowGroup.chatifyFlat = true
+                preview.hidden = true
+                local function rowTitle(info)
+                    local name = type(title) == "function" and title(info) or title
+                    return tostring(name or "")
+                end
+                mode.name = function(info)
+                    local shown = type(describe) == "function" and describe(info) or describe
+                    return rowTitle(info) .. "  —  " .. tostring(shown or "")
+                end
+                local labelInput = rowGroup.args.label
+                if labelInput and type(labelInput.name) == "string" then
+                    local caption = labelInput.name
+                    labelInput.name = function(info) return rowTitle(info) .. ": " .. caption end
+                end
+            end
+        end
+    end
+
+    -- Navigation categories, in page order.
+    local categories = {
+        { "Look & Feel", { "appearance", "windows", "quickButtons", "channels" } },
+        { "Messages & Alerts", { "filters", "mentions", "sounds", "autoReply" } },
+        { "Tools", { "composer", "copy", "history" } },
+        { "Profiles & System", { "profiles", "maintenance" } },
+    }
+    for _, entry in ipairs(categories) do
+        for _, key in ipairs(entry[2]) do
+            if root[key] then root[key].chatifyCategory = T(entry[1]) end
+        end
+    end
+
+    -- A page's on/off switch drives the navigation status dot, the notice at
+    -- the top of the page and the Overview quick switches. The original
+    -- option object stays the single source of truth.
+    local function find(node, key, path)
+        for childKey, child in pairs(node.args or {}) do
+            local childPath = { unpack(path) }
+            childPath[#childPath + 1] = childKey
+            if childKey == key then return child, childPath end
+            if child.type == "group" then
+                local found, foundPath = find(child, key, childPath)
+                if found then return found, foundPath end
+            end
+        end
+    end
+    local masters = {
+        { "quickButtons", "quickChatButtons" },
+        { "channels", "shortChannels" },
+        -- System notice filters on this page work on their own, so keyword
+        -- blocking gets a quick switch but does not mark the page as off.
+        { "filters", "enableSpamFilter", true },
+        { "mentions", "enableMentionManager" },
+        { "sounds", "enable" },
+        { "autoReply", "enableAutoReply" },
+        { "composer", "composerEnabled" },
+        { "history", "enableHistory" },
+    }
+    local quickSwitches = group(root, "features", "Features", 10)
+    local function call(option, field, info, ...)
+        local fn = option[field]
+        if type(fn) ~= "function" then return fn end
+        return fn(info, ...)
+    end
+    for i, entry in ipairs(masters) do
+        local pageKey, optionKey, partial = entry[1], entry[2], entry[3]
+        local pageNode = root[pageKey]
+        local option, path = nil, nil
+        if pageNode then option, path = find(pageNode, optionKey, { pageKey }) end
+        if option and option.type == "toggle" then
+            local function info()
+                local result = { unpack(path) }
+                result.option = option
+                return result
+            end
+            if not partial then
+                pageNode.chatifyMaster = function() return call(option, "get", info()) and true or false end
+            end
+            quickSwitches[pageKey] = {
+                type = "toggle", order = i, name = option.name, desc = option.desc,
+                chatifyPage = pageKey, chatifyNoSearch = true,
+                hidden = function()
+                    return call(pageNode, "hidden", { pageKey }) == true or call(option, "hidden", info()) == true
+                end,
+                disabled = function() return call(option, "disabled", info()) == true end,
+                get = function() return call(option, "get", info()) end,
+                set = function(_, value) return call(option, "set", info(), value) end,
+            }
+        end
     end
 
     -- Descendants form sections in one scrollable page, including dynamic

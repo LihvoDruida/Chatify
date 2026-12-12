@@ -124,10 +124,20 @@ function UI:GetPages()
     for _, item in ipairs(ordered(root.args)) do
         local o = item.option
         if o.type == "group" and not o.inline and not self:Evaluate(o, "hidden", { item.key }, false) then
-            pages[#pages + 1] = { key = item.key, name = self:Evaluate(o, "name", { item.key }, ""), option = o }
+            pages[#pages + 1] = { key = item.key, name = self:Evaluate(o, "name", { item.key }, ""), option = o,
+                category = o.chatifyCategory }
         end
     end
     return pages
+end
+
+-- nil when the page has no on/off switch, otherwise whether it is on.
+function UI:PageEnabled(page)
+    local option = page and page.option
+    if not option or type(option.chatifyMaster) ~= "function" then return nil end
+    local ok, enabled = pcall(option.chatifyMaster)
+    if not ok or Compat.IsSecret(enabled) then return nil end
+    return enabled and true or false
 end
 
 function UI:CollectRows(pageKey, query)
@@ -140,14 +150,14 @@ function UI:CollectRows(pageKey, query)
             for i, key in ipairs(path) do info[i] = key end
             info[#info + 1] = item.key
             info.option, info.handler, info.arg = o, root.handler, o.arg
-            if not UI:Evaluate(o, "hidden", info, false) then
+            if not UI:Evaluate(o, "hidden", info, false) and not (searching and o.chatifyNoSearch) then
                 local disabled = inheritedDisabled or UI:Evaluate(o, "disabled", info, false)
                 local name = UI:Evaluate(o, "name", info, "")
                 local desc = UI:Evaluate(o, "desc", info, "")
                 if o.type == "group" then
                     if searching or o.inline or pageKey == item.key then
                         local nextTrail = trail and (trail .. " / " .. clean(name)) or clean(name)
-                        if not searching and clean(name):match("%S") then
+                        if not searching and not o.chatifyFlat and clean(name):match("%S") then
                             rows[#rows + 1] = { option = { type = "header", name = name }, info = info, name = name, desc = desc, trail = trail }
                         end
                         walk(o, info, disabled, nextTrail)
@@ -176,6 +186,10 @@ function UI:CollectRows(pageKey, query)
     else
         local group = root.args[pageKey]
         if group and not self:Evaluate(group, "hidden", { pageKey }, false) then
+            if self:PageEnabled({ option = group }) == false then
+                rows[#rows + 1] = { option = { type = "description", chatifyNotice = true }, info = { pageKey },
+                    name = "|cffe0a050" .. L.UI_FEATURE_OFF .. "|r", desc = "" }
+            end
             walk(group, { pageKey }, self:Evaluate(group, "disabled", { pageKey }, false), self:Evaluate(group, "name", { pageKey }, ""))
         end
     end
@@ -618,6 +632,15 @@ function UI:CreateRow(kind)
         end
         check:SetScript("OnClick", apply)
         check:SetScript("OnEnter", function() UI:ShowDetails(f.row) end)
+        -- The label is part of the click target, not only the small box.
+        f:SetScript("OnMouseUp", function(_, mouseButton)
+            if mouseButton == "LeftButton" and f.row and not f.row.disabled and check:IsEnabled() ~= false then apply() end
+        end)
+        f.open = button(f, L.UI_OPEN, 104, 26)
+        f.open:SetPoint("RIGHT", -12, 0)
+        f.open:SetScript("OnClick", function() if f.row and f.row.option.chatifyPage then UI:SelectPage(f.row.option.chatifyPage) end end)
+        f.open:SetScript("OnEnter", function() UI:ShowDetails(f.row) end)
+        f.open:Hide()
     elseif kind == "range" then
         local slider = frame("Slider", nil, f)
         slider:SetOrientation("HORIZONTAL"); slider:SetSize(376, 18)
@@ -674,7 +697,16 @@ function UI:CreateRow(kind)
             UI:RequestRefresh()
         end)
         slider:EnableMouseWheel(true)
-        slider:SetScript("OnMouseWheel", function(_, delta) commit(slider:GetValue() + delta * (f.row.option.step or 1)) end)
+        -- Plain wheel keeps scrolling the page, so moving through the list never
+        -- changes a value by accident. Shift + wheel adjusts the slider.
+        slider:SetScript("OnMouseWheel", function(_, delta)
+            if type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
+                commit(slider:GetValue() + delta * (f.row.option.step or 1))
+            else
+                local handler = UI.scroll:GetScript("OnMouseWheel")
+                if handler then handler(UI.scroll, delta) end
+            end
+        end)
         slider:SetScript("OnEnter", function() UI:ShowDetails(f.row) end)
         number:SetScript("OnEnterPressed", function(self)
             UI:CommitNumber(f)
@@ -771,6 +803,9 @@ function UI:BindRow(f, row)
     if f.check then
         f.check:SetChecked(self:Evaluate(o, "get", row.info, false, row.choice))
         f.check:SetEnabled(not row.disabled)
+        local shortcut = o.chatifyPage ~= nil
+        f.open:SetShown(shortcut)
+        f.title:SetWidth(shortcut and 335 or 451)
     elseif f.slider then
         f.slider:SetMinMaxValues(o.min, o.max)
         f.slider:SetValueStep(o.step or 1)
@@ -839,8 +874,8 @@ function UI:RenderVisible()
             f:ClearAllPoints(); f:SetPoint("TOPLEFT", 0, -row.y); f:SetSize(507, row.height - 3)
             self:BindRow(f, row); f:Show()
             self:ClipControl(f, self.scroll, true)
-            for _, key in ipairs({ "check", "slider", "number", "control", "input", "soundPreview" }) do
-                self:ClipControl(f[key], self.scroll, not row.disabled)
+            for _, key in ipairs({ "check", "slider", "number", "control", "input", "soundPreview", "open" }) do
+                self:ClipControl(f[key], self.scroll, key == "open" or not row.disabled)
             end
         end
     end
@@ -853,8 +888,25 @@ function UI:Rebuild(resetScroll)
     local selectedVisible = false
     for _, page in ipairs(self.pages) do if page.key == self.pageKey then selectedVisible = true end end
     if not selectedVisible then self.pageKey = "overview" end
-    local navY = 0
+    local navY, category, labelIndex = 0, nil, 0
+    self.navLabels = self.navLabels or {}
     for i, page in ipairs(self.pages) do
+        -- Non-clickable category captions group related pages.
+        if page.category and page.category ~= category then
+            category = page.category
+            labelIndex = labelIndex + 1
+            local caption = self.navLabels[labelIndex]
+            if not caption then
+                caption = label(self.navChild, "", 11, { 0.62, 0.53, 0.38 })
+                caption:SetWidth(181)
+                self.navLabels[labelIndex] = caption
+            end
+            navY = navY + (labelIndex == 1 and 2 or 8)
+            caption:ClearAllPoints(); caption:SetPoint("TOPLEFT", 6, -navY)
+            caption:SetText(category)
+            caption:Show()
+            navY = navY + max(13, caption:GetStringHeight()) + 3
+        end
         local b = self.navButtons[i]
         if not b then
             b = button(self.navChild, "", 191, 36)
@@ -862,20 +914,40 @@ function UI:Rebuild(resetScroll)
             active:SetAllPoints()
             active:SetColorTexture(0.43, 0.34, 0.20, 0.20)
             b.activeBg = active
+            local accent = b:CreateTexture(nil, "ARTWORK")
+            accent:SetWidth(3); accent:SetPoint("TOPLEFT", 2, -4); accent:SetPoint("BOTTOMLEFT", 2, 4)
+            accent:SetColorTexture(unpack(GOLD))
+            b.accent = accent
+            local dot = b:CreateTexture(nil, "OVERLAY")
+            dot:SetSize(8, 8); dot:SetPoint("RIGHT", -10, 0)
+            dot:SetTexture("Interface\\Buttons\\WHITE8x8")
+            b.dot = dot
             self.navButtons[i] = b
         end
         self.navMeasure:SetText(page.name)
-        local height = max(36, self.navMeasure:GetStringHeight() + 16)
+        local height = max(28, self.navMeasure:GetStringHeight() + 12)
         b:ClearAllPoints(); b:SetPoint("TOPLEFT", 0, -navY); b:SetHeight(height)
-        navY = navY + height + 4
+        navY = navY + height + 3
         b.text:SetText(page.name)
         b.text:SetJustifyH("LEFT")
+        b.text:ClearAllPoints(); b.text:SetPoint("LEFT", 12, 0); b.text:SetPoint("RIGHT", -24, 0)
+        local current = page.key == self.pageKey and self.search:GetText() == ""
         b.text:SetTextColor(unpack(page.key == self.pageKey and GOLD or TEXT))
-        b.activeBg:SetShown(page.key == self.pageKey and self.search:GetText() == "")
+        b.activeBg:SetShown(current)
+        b.accent:SetShown(current)
+        -- Green: the feature is on. Grey: it is switched off. No dot: always on.
+        local enabled = self:PageEnabled(page)
+        if enabled == nil then
+            b.dot:Hide()
+        else
+            if enabled then b.dot:SetVertexColor(0.40, 0.82, 0.45, 1) else b.dot:SetVertexColor(0.42, 0.40, 0.37, 1) end
+            b.dot:Show()
+        end
         local key = page.key
         b:SetScript("OnClick", function() self:SelectPage(key) end)
         b:Show(); self:ClipControl(b, self.nav, true)
     end
+    for i = labelIndex + 1, #self.navLabels do self.navLabels[i]:Hide() end
     for i = #self.pages + 1, #self.navButtons do self.navButtons[i]:Hide() end
     self.navChild:SetHeight(max(1, navY))
     self.rows = self:CollectRows(self.pageKey, self.search:GetText())
@@ -884,7 +956,7 @@ function UI:Rebuild(resetScroll)
     for _, row in ipairs(self.rows) do
         local kind = row.option.type
         local height = (kind == "range" and 94) or (kind == "input" and 90) or (kind == "select" and 80) or 46
-        self.measure:SetWidth((kind == "toggle" or kind == "multiselect") and 451 or (kind == "execute" and 463 or 485))
+        self.measure:SetWidth(row.option.chatifyPage and 335 or ((kind == "toggle" or kind == "multiselect") and 451 or (kind == "execute" and 463 or 485)))
         self.measure:SetText(row.displayName or row.name)
         local textHeight = self.measure:GetStringHeight()
         if kind == "range" or kind == "input" then height = max(height, textHeight + 75)
@@ -1035,7 +1107,7 @@ function UI:ConfigureLayout(embedded, compact, height)
     self.window:SetSize(width, height)
     local bodyHeight = compact and max(220, height - 320) or height - 137
     self.body:SetHeight(bodyHeight)
-    self.nav:SetHeight(max(180, height - 180))
+    self.nav:SetHeight(max(180, height - 165))
     self.scroll:SetHeight(bodyHeight - 66)
     self.scrollbar:SetHeight(bodyHeight - 71)
     self.inspector:ClearAllPoints()

@@ -739,6 +739,17 @@ do
     for ch in upper:gmatch("[\194-\244][\128-\191]+") do upperChars[#upperChars + 1] = ch end
     for i = 1, #lowerChars do CyrillicUpper[lowerChars[i]] = upperChars[i] end
 end
+local CyrillicLower = {}
+for lowerChar, upperChar in pairs(CyrillicUpper) do CyrillicLower[upperChar] = lowerChar end
+
+-- Case folding for mention matching. Every Cyrillic pair has the same UTF-8
+-- byte length, so match offsets found in the folded copy stay valid for the
+-- original segment that gets highlighted.
+local function MentionLower(value)
+    return (string_gsub(strlower(value), "[\194-\244][\128-\191]+", function(character)
+        return CyrillicLower[character] or character
+    end))
+end
 
 -- A conservative Unicode letter/ideograph tokenizer. Non-ASCII punctuation,
 -- emojis and zero-width controls are not keywords. We deliberately keep words
@@ -1642,7 +1653,7 @@ local function GetMentionRuleTerms(rule)
         local key = value:gsub("^%s+", ""):gsub("%s+$", "")
         key = key:gsub("%s+", " ")
         if rule.ignoreCase ~= false then
-            key = strlower(key)
+            key = MentionLower(key)
         end
         return key ~= "" and key or nil
     end
@@ -1680,7 +1691,7 @@ end
 local function FindMentionTerm(haystack, term, rule, startIndex)
     local needle = term
     if rule.ignoreCase ~= false then
-        needle = strlower(needle)
+        needle = MentionLower(needle)
     end
 
     local escaped = EscapePattern(needle)
@@ -1698,7 +1709,7 @@ local function FindRuleMatch(segment, rule, startIndex)
         return nil
     end
 
-    local haystack = rule.ignoreCase ~= false and strlower(segment) or segment
+    local haystack = rule.ignoreCase ~= false and MentionLower(segment) or segment
     local bestStart, bestEnd
 
     for i = 1, #terms do
