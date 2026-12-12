@@ -262,5 +262,46 @@ check("escape no duplicates", #UISpecialFrames == 1)
 UIParent:SetSize(640, 480)
 ui:FitScreen()
 check("small screen scales to fit", ui.window:GetScale() < 1)
+-- Rebalanced layout: categorised navigation, Overview quick switches,
+-- page status and flattened channel rows.
+addon.db.profile.language = "enUS"
+ui.options = addon:GetOptions()
+local pageList = ui:GetPages()
+check("overview first and uncategorised", pageList[1].key == "overview" and pageList[1].category == nil)
+for i = 2, #pageList do check("page has a navigation category: " .. pageList[i].key, pageList[i].category ~= nil) end
+local overview = rows("overview")
+local switches = 0
+for _, row in ipairs(overview) do
+    if row.option.chatifyPage then
+        switches = switches + 1
+        check("quick switch targets a visible page", ui.options.args[row.option.chatifyPage] ~= nil)
+    end
+end
+check("overview lists feature switches", switches >= 1)
+if ui.options.args.history and ns.IsFeatureAvailable("history") then
+    local quick
+    for _, row in ipairs(overview) do if row.option.chatifyPage == "history" then quick = row end end
+    local before = addon.db.profile.enableHistory
+    ui:Apply(quick, not before)
+    check("quick switch writes the original setting", addon.db.profile.enableHistory == not before)
+    ui:Apply(quick, before)
+    check("search does not duplicate quick switches", #rows("overview", "Enable History") == 1)
+    local history
+    for _, page in ipairs(ui:GetPages()) do if page.key == "history" then history = page end end
+    addon.db.profile.enableHistory = false
+    check("page status follows its switch", ui:PageEnabled(history) == false)
+    check("disabled page shows a notice", rows("history")[1].option.chatifyNotice == true)
+    addon.db.profile.enableHistory = true
+    check("enabled page has no notice", not rows("history")[1].option.chatifyNotice)
+end
+if ui.options.args.channels then
+    for _, row in ipairs(rows("channels")) do
+        check("channel types are single rows", not (row.option.type == "header"
+            and row.info[3] and tostring(row.info[3]):find("^row_")))
+    end
+end
+check("feature availability lives in diagnostics", ui.options.args.availability == nil)
+ui:SelectPage("overview"); ui:Rebuild(true)
+check("navigation rebuild has no errors", ui.lastError == nil)
 check("renderer has no swallowed errors", ui.lastError == nil)
 print(string.format("settings probe: PASS (%s / %s; %d checks; %d original controls retained)", client, api, checks, count))

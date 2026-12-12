@@ -611,6 +611,10 @@ function UI:CreateRow(kind)
     local f = frame("Frame", nil, self.content)
     f.kind = kind
     f:EnableMouse(true)
+    -- Section bands, alternating row stripes and notices share one texture.
+    f.band = f:CreateTexture(nil, "BACKGROUND")
+    f.band:SetPoint("TOPLEFT", 4, 0); f.band:SetPoint("BOTTOMRIGHT", -4, 0)
+    f.band:Hide()
     f:SetScript("OnEnter", function() UI:ShowDetails(f.row) end)
     f.title = label(f, "", 13)
     f.title:SetPoint("TOPLEFT", 12, -11)
@@ -782,9 +786,13 @@ function UI:CreateRow(kind)
         f.title:Hide()
     elseif kind == "header" then
         f.title:SetTextColor(unpack(GOLD))
-        local line = f:CreateTexture(nil, "BACKGROUND")
-        line:SetHeight(1); line:SetPoint("BOTTOMLEFT", 12, 3); line:SetPoint("BOTTOMRIGHT", -12, 3)
-        line:SetColorTexture(0.46, 0.34, 0.17, 0.65)
+        f.title:ClearAllPoints(); f.title:SetPoint("BOTTOMLEFT", 14, 10); f.title:SetWidth(479)
+        local line = f:CreateTexture(nil, "BORDER")
+        line:SetHeight(1); line:SetPoint("BOTTOMLEFT", 4, 0); line:SetPoint("BOTTOMRIGHT", -4, 0)
+        line:SetColorTexture(0.46, 0.34, 0.17, 0.85)
+        local mark = f:CreateTexture(nil, "BORDER")
+        mark:SetWidth(3); mark:SetPoint("BOTTOMLEFT", 4, 1); mark:SetPoint("TOPLEFT", 4, -10)
+        mark:SetColorTexture(unpack(GOLD))
     end
     if kind == "range" or kind == "input" then
         f.feedback = label(f, "", 11, { 0.93, 0.70, 0.42 })
@@ -794,8 +802,23 @@ function UI:CreateRow(kind)
     return f
 end
 
+local BANDS = {
+    header = { 0.43, 0.34, 0.20, 0.22 },
+    notice = { 0.55, 0.33, 0.10, 0.30 },
+    stripe = { 1, 0.92, 0.75, 0.035 },
+}
+
 function UI:BindRow(f, row)
     f.row, f.syncing, f.pendingValue = row, true, nil
+    local band = BANDS[row.band or ""]
+    if band then
+        f.band:SetColorTexture(unpack(band))
+        -- Header bands sit below the section gap, flush with the title.
+        f.band:SetPoint("TOPLEFT", 4, row.band == "header" and -(row.gap or 0) or 0)
+        f.band:Show()
+    else
+        f.band:Hide()
+    end
     f.title:SetText(row.displayName or row.name)
     f:SetAlpha(row.disabled and 0.45 or 1)
     f:EnableMouse(true)
@@ -952,9 +975,21 @@ function UI:Rebuild(resetScroll)
     self.navChild:SetHeight(max(1, navY))
     self.rows = self:CollectRows(self.pageKey, self.search:GetText())
     if self.searchIndex and self.searchIndex > #self.rows then self.searchIndex = 0 end
-    local y = 0
-    for _, row in ipairs(self.rows) do
+    local y, stripe = 0, 0
+    for index, row in ipairs(self.rows) do
         local kind = row.option.type
+        row.gap = nil
+        if kind == "header" then
+            stripe = 0
+            row.band = "header"
+            -- Breathing room between sections.
+            if index > 1 then row.gap = 14 end
+        elseif row.option.chatifyNotice then
+            row.band = "notice"
+        else
+            stripe = stripe + 1
+            row.band = (stripe % 2 == 0) and "stripe" or nil
+        end
         local height = (kind == "range" and 94) or (kind == "input" and 90) or (kind == "select" and 80) or 46
         self.measure:SetWidth(row.option.chatifyPage and 335 or ((kind == "toggle" or kind == "multiselect") and 451 or (kind == "execute" and 463 or 485)))
         self.measure:SetText(row.displayName or row.name)
@@ -964,6 +999,8 @@ function UI:Rebuild(resetScroll)
         else height = max(height, textHeight + 23) end
         if kind == "description" then
             height = max(38, textHeight + 23)
+        elseif kind == "header" then
+            height = max(36, textHeight + 22) + (row.gap or 0)
         end
         if kind == "select" then
             local choices = self:Evaluate(row.option, "values", row.info, {})

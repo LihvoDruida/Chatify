@@ -14,7 +14,7 @@
 * **🔗 Utilities:** Clickable URLs (`discord.gg`, `youtube.com`) and ChatCopy 2.0 with selectable chat-window tabs.
 * **🛡 Spam Filter 2.0:** Blocks spam keywords and repeated messages with channel rules, whitelists, counters, and a log-only tuning mode.
 * **🔔 Mention Manager:** The single place for name/text highlights and mention sounds, with custom color, sound, channel scope, case sensitivity, whole-word matching, and sound cooldown.
-* **⚙️ Settings GUI:** Built-in configuration menu (no code editing required).
+* **⚙️ Settings GUI:** Built-in configuration menu (no code editing required). Pages are grouped into *Look & Feel*, *Messages & Alerts*, *Tools* and *Profiles & System*; the Overview page has an on/off switch for every feature with a shortcut to its page, and a status dot in the navigation shows which features are on.
 
 ## 📂 Project Structure
 
