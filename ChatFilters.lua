@@ -1793,12 +1793,83 @@ local function FindRuleMatch(segment, rule, startIndex)
     return bestStart, bestEnd
 end
 
-local function SegmentContainsRule(segment, rule)
-    return FindRuleMatch(segment, rule, 1) ~= nil
+-- Length of the UI escape sequence starting at `index` (a "|"), or nil when
+-- the "|" starts none. Colour codes, texture/atlas/Kstring blocks and the
+-- other quoted codes are markup, not chat text: a rule must never match
+-- inside them. A short rule such as "70" used to land inside the colour of a
+-- rare item ("|cff0070dd"), and a rule inside a texture path broke the icon.
+local function EscapeSequenceLength(text, index)
+    local code = text:sub(index + 1, index + 1)
+    if code == "c" then
+        if text:find("^|c%x%x%x%x%x%x%x%x", index) then return 10 end
+        local named = text:match("^|cn[^:|]*:", index)
+        if named then return #named end
+        return nil
+    end
+    if code == "r" or code == "n" or code == "|" then
+        return 2
+    end
+    local closer = (code == "T" and "|t") or (code == "A" and "|a") or (code == "K" and "|k") or nil
+    if closer then
+        local finish = text:find(closer, index + 2, true)
+        return finish and (finish + 1 - index + 1) or (#text - index + 1)
+    end
+    return nil
 end
+
+-- Applies `transform` to every run of plain text in `segment` and copies the
+-- escape sequences between them through untouched.
+local function TransformPlainRuns(segment, transform)
+    if not string_find(segment, "|", 1, true) then
+        return transform(segment)
+    end
+    local out = {}
+    local runStart, index, length = 1, 1, #segment
+    while index <= length do
+        local bar = string_find(segment, "|", index, true)
+        if not bar then break end
+        local escapeLength = EscapeSequenceLength(segment, bar)
+        if escapeLength then
+            if bar > runStart then
+                out[#out + 1] = transform(segment:sub(runStart, bar - 1))
+            end
+            out[#out + 1] = segment:sub(bar, bar + escapeLength - 1)
+            index = bar + escapeLength
+            runStart = index
+        else
+            index = bar + 1
+        end
+    end
+    if runStart <= length then
+        out[#out + 1] = transform(segment:sub(runStart))
+    end
+    return table_concat(out)
+end
+
+local function SegmentContainsRule(segment, rule)
+    local found = false
+    TransformPlainRuns(segment, function(run)
+        if not found and FindRuleMatch(run, rule, 1) ~= nil then
+            found = true
+        end
+        return run
+    end)
+    return found
+end
+
+local HighlightMentionRuleInRun
 
 local function HighlightMentionRuleInSegment(segment, rule)
     if not RuleText(rule) or type(segment) ~= "string" or segment == "" then
+        return segment
+    end
+    return TransformPlainRuns(segment, function(run)
+        return HighlightMentionRuleInRun(run, rule)
+    end)
+end
+
+HighlightMentionRuleInRun = function(segment, rule)
+    if segment == "" then
         return segment
     end
 
