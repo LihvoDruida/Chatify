@@ -203,7 +203,9 @@ local function SaveVirtualLine(frameID, text, limit)
     while #bucket > limit do
         tremove(bucket, 1)
     end
-    if type(ns.PruneChatifyHistoryStorage) == "function" then
+    if type(ns.RequestChatifyHistoryPrune) == "function" then
+        ns.RequestChatifyHistoryPrune()
+    elseif type(ns.PruneChatifyHistoryStorage) == "function" then
         ns.PruneChatifyHistoryStorage()
     end
 end
