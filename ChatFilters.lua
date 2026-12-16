@@ -792,7 +792,7 @@ local function HasCJK(text)
     return false
 end
 
-local function TokenizeSpamText(text)
+local function TokenizeSpamTextSlow(text)
     local tokens = {}
     local word = {}
     local function finish()
@@ -811,6 +811,21 @@ local function TokenizeSpamText(text)
         index = index + bytes
     end
     finish()
+    return " " .. table_concat(tokens, " ") .. " " , table_concat(tokens, "")
+end
+
+-- Most chat is plain ASCII, where a word is exactly a run of [0-9A-Za-z]
+-- (IsUnicodeWord's ASCII range). Walking those lines byte by byte with a
+-- substring and a table insert per character was the most expensive step of
+-- every filtered message; one gmatch gives the same tokens.
+local function TokenizeSpamText(text)
+    if string_find(text, "[\128-\255]") then
+        return TokenizeSpamTextSlow(text)
+    end
+    local tokens = {}
+    for word in string.gmatch(text, "[%w]+") do
+        tokens[#tokens + 1] = word
+    end
     return " " .. table_concat(tokens, " ") .. " " , table_concat(tokens, "")
 end
 
