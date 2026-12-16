@@ -712,7 +712,20 @@ local function CheckActivityStatus()
     if not db or not char or not db.autoReply then return end
     PruneCharState()
 
-    local _, inActivity, queueUnknown = GetCurrentActivity(true)
+    -- Nothing can be sent and nobody is waiting for a return notice: the
+    -- activity scan (LFG, battleground and PvP queues, instance type) has no
+    -- consumer, so the once-a-second ticker stays idle.
+    if not db.autoReply.enabled and next(char.pendingWhispers) == nil
+        and next(char.pendingGuildMentions) == nil then
+        char.wasInActivity = false
+        return
+    end
+
+    -- Not forced: GetCurrentActivity re-reads the queues every 1 s while
+    -- active and every 3 s while idle, and every queue, AFK, zone and group
+    -- event clears that cache at once. Forcing it here re-scanned every
+    -- second regardless, which is what the interval exists to avoid.
+    local _, inActivity, queueUnknown = GetCurrentActivity()
     -- Temporary API errors cannot be treated as "returned from activity":
     -- otherwise a protected/unknown state triggers false return whispers.
     if queueUnknown and not inActivity then return end
@@ -874,7 +887,8 @@ function AutoReply:OnEnable()
 
     -- The ticker itself runs every second, but the expensive activity recompute is
     -- rate-limited inside GetCurrentActivity() via ACTIVITY_IDLE_INTERVAL /
-    -- ACTIVITY_ACTIVE_INTERVAL, so a fixed 1s cadence keeps state fresh cheaply.
+    -- ACTIVITY_ACTIVE_INTERVAL, and skipped entirely while auto-reply is off
+    -- with no return notice pending.
     if C_Timer and C_Timer.NewTicker then
         local ok, ticker = pcall(C_Timer.NewTicker, 1, CheckActivityStatus)
         if ok then activityTicker = ticker end
