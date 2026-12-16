@@ -1,3 +1,12 @@
+## Unreleased — Diagnostics: faster chat filters and bug fixes
+
+- **Several chat windows:** a line shown in more than one window is no longer hidden as a "repeat" in the second window. Spam statistics and the mention sound now count each message once, and the formatted text is reused for the other windows instead of being rebuilt (about 2.5× less Lua work per line with four windows).
+- **Localized clients:** the per-channel spam toggles and mention scopes for Trade, General and LFG now work when these channels have translated names.
+- **Mentions:** a highlight rule never lands inside item colour codes, another rule's colour or texture paths, so links and icons no longer break.
+- **Virtual chat:** whispers and group/guild lines are recognised by the sender link instead of English template text.
+- **Auto-reply:** a `%` in the queue message no longer breaks the reply. The activity check stays idle when auto-reply is off or has nothing queued.
+- **Speed:** URL patterns that cannot match are skipped, plain ASCII spam text is tokenized in one pass, the secret-value build check is cached, and the history storage limit is enforced once per burst instead of on every line.
+
 ## Unreleased — Retail 12.1.7 support
 
 - **Retail 12.1.7:** the TOC now lists Interface `120107`, so the live client no longer marks Chatify as out of date. `120105`, `120100` and `120007` stay as fallbacks.
