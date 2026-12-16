@@ -2228,9 +2228,9 @@ function ns.FormatMessage(msg, eventName, author, ...)
 end
 
 -- Spam decision plus formatting for one readable line, shared by both filter
--- processors. Callers have already cleared the payload (CanMutateChatPayload).
--- The spam decision is made by the first chat frame of a line and reused by
--- the others; only that first frame may play the mention sound.
+-- processors. The first chat frame of a line decides and formats it (and may
+-- play the mention sound); the other frames showing the same line reuse that
+-- result instead of normalising, matching and re-formatting it again.
 local function ProcessReadableLine(event, safeMsg, author, ...)
     local lineID = GetChatLineID(...)
     local entry = GetLineDecision(lineID, event)
@@ -2238,15 +2238,26 @@ local function ProcessReadableLine(event, safeMsg, author, ...)
         if entry.blocked then
             return true
         end
-        return false, ns.FormatMessageSilently(safeMsg, event, author, ...)
+        if entry.input == safeMsg and entry.output ~= nil then
+            return false, entry.output
+        end
+        local output = ns.FormatMessageSilently(safeMsg, event, author, ...)
+        entry.input, entry.output = safeMsg, output
+        return false, output
     end
 
-    local blocked = ns.ProcessSpamMessage(event, safeMsg, author, ...) and true or false
-    RememberLineDecision(lineID, event, blocked)
-    if blocked then
+    if ns.ProcessSpamMessage(event, safeMsg, author, ...) then
+        RememberLineDecision(lineID, event, true)
         return true
     end
-    return false, ns.FormatMessage(safeMsg, event, author, ...)
+
+    local output = ns.FormatMessage(safeMsg, event, author, ...)
+    RememberLineDecision(lineID, event, false)
+    entry = GetLineDecision(lineID, event)
+    if entry then
+        entry.input, entry.output = safeMsg, output
+    end
+    return false, output
 end
 
 local function SystemOnlyFilter(self, event, msg, author, ...)
