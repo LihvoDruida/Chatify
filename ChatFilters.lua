@@ -126,26 +126,29 @@ local RetailRestrictedEvents = {
     "CHAT_MSG_LOOT",
 }
 
+-- `gate` is a cheap necessary condition for the rule: a rule whose gate is not
+-- in the text cannot match, so its full pattern scan is skipped. Most chat
+-- lines (a sentence ending in ".") used to run all nineteen scans.
 local LinkRegexRules = {
-    { exp = "^(%a[%w+.-]+://%S+)", verifyDomain = false },
-    { exp = "%f[%S](%a[%w+.-]+://%S+)", verifyDomain = false },
-    { exp = '^(%"[^%"]+%"@[%w_.-%%]+%.(%a%a+))', verifyDomain = true },
-    { exp = '%f[%S](%"[^%"]+%"@[%w_.-%%]+%.(%a%a+))', verifyDomain = true },
-    { exp = "(%S+@[%w_.-%%]+%.(%a%a+))", verifyDomain = true },
-    { exp = "^([0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d[:/]%S+)", verifyDomain = false },
-    { exp = "%f[%S]([0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d[:/]%S+)", verifyDomain = false },
-    { exp = "^([0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d)%f[%D]", verifyDomain = false },
-    { exp = "%f[%S]([0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d)%f[%D]", verifyDomain = false },
-    { exp = "^(www%.[-%w_%%]+%.(%a%a+))", verifyDomain = true },
-    { exp = "%f[%S](www%.[-%w_%%]+%.(%a%a+))", verifyDomain = true },
-    { exp = "^([%w_.-%%]+[%w_-%%]%.(%a%a+):%d+)", verifyDomain = true },
-    { exp = "%f[%S]([%w_.-%%]+[%w_-%%]%.(%a%a+):%d+)", verifyDomain = true },
-    { exp = "^([%w_.-%%]+[%w_-%%]%.(%a%a+)/%S+)", verifyDomain = true },
-    { exp = "%f[%S]([%w_.-%%]+[%w_-%%]%.(%a%a+)/%S+)", verifyDomain = true },
-    { exp = "^([-%w_%%]+%.[-%w_%%]+%.(%a%a+))", verifyDomain = true },
-    { exp = "%f[%S]([-%w_%%]+%.[-%w_%%]+%.(%a%a+))", verifyDomain = true },
-    { exp = "^([-%w_%%]+%.(%a%a+))", verifyDomain = true },
-    { exp = "%f[%S]([-%w_%%]+%.(%a%a+))", verifyDomain = true },
+    { exp = "^(%a[%w+.-]+://%S+)", verifyDomain = false, gate = "://", plainGate = true },
+    { exp = "%f[%S](%a[%w+.-]+://%S+)", verifyDomain = false, gate = "://", plainGate = true },
+    { exp = '^(%"[^%"]+%"@[%w_.-%%]+%.(%a%a+))', verifyDomain = true, gate = "@", plainGate = true },
+    { exp = '%f[%S](%"[^%"]+%"@[%w_.-%%]+%.(%a%a+))', verifyDomain = true, gate = "@", plainGate = true },
+    { exp = "(%S+@[%w_.-%%]+%.(%a%a+))", verifyDomain = true, gate = "@", plainGate = true },
+    { exp = "^([0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d[:/]%S+)", verifyDomain = false, gate = "%d%.%d", plainGate = false },
+    { exp = "%f[%S]([0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d[:/]%S+)", verifyDomain = false, gate = "%d%.%d", plainGate = false },
+    { exp = "^([0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d)%f[%D]", verifyDomain = false, gate = "%d%.%d", plainGate = false },
+    { exp = "%f[%S]([0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d%.[0-2]?%d?%d)%f[%D]", verifyDomain = false, gate = "%d%.%d", plainGate = false },
+    { exp = "^(www%.[-%w_%%]+%.(%a%a+))", verifyDomain = true, gate = "www.", plainGate = true },
+    { exp = "%f[%S](www%.[-%w_%%]+%.(%a%a+))", verifyDomain = true, gate = "www.", plainGate = true },
+    { exp = "^([%w_.-%%]+[%w_-%%]%.(%a%a+):%d+)", verifyDomain = true, gate = "%.%a%a", plainGate = false },
+    { exp = "%f[%S]([%w_.-%%]+[%w_-%%]%.(%a%a+):%d+)", verifyDomain = true, gate = "%.%a%a", plainGate = false },
+    { exp = "^([%w_.-%%]+[%w_-%%]%.(%a%a+)/%S+)", verifyDomain = true, gate = "%.%a%a", plainGate = false },
+    { exp = "%f[%S]([%w_.-%%]+[%w_-%%]%.(%a%a+)/%S+)", verifyDomain = true, gate = "%.%a%a", plainGate = false },
+    { exp = "^([-%w_%%]+%.[-%w_%%]+%.(%a%a+))", verifyDomain = true, gate = "%.%a%a", plainGate = false },
+    { exp = "%f[%S]([-%w_%%]+%.[-%w_%%]+%.(%a%a+))", verifyDomain = true, gate = "%.%a%a", plainGate = false },
+    { exp = "^([-%w_%%]+%.(%a%a+))", verifyDomain = true, gate = "%.%a%a", plainGate = false },
+    { exp = "%f[%S]([-%w_%%]+%.(%a%a+))", verifyDomain = true, gate = "%.%a%a", plainGate = false },
 }
 
 local ValidTopLevelDomains = {}
@@ -1559,7 +1562,9 @@ local function DecorateLinksInSegment(segment)
         local rule = LinkRegexRules[i]
         local startIdx = 1
 
-        while true do
+        -- Checked against the current output, which earlier rules may have
+        -- extended, so the skip never hides a match.
+        while not rule.gate or string_find(output, rule.gate, 1, rule.plainGate) do
             local s, e, cap1, cap2 = output:find(rule.exp, startIdx)
             if not s then
                 break
