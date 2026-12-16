@@ -190,5 +190,18 @@ sendingSucceeds = true
 advance(16)
 ticker()
 check(char.pendingWhispers["Retry-Realm"] == nil, "failed send retried")
+-- Switched off with nobody waiting for a return notice: the ticker has no
+-- reason to scan instances and queues every second.
+db.enabled = false
+char.pendingWhispers, char.pendingGuildMentions = {}, {}
+local scans = 0
+local realMaxBattlefield = _G.GetMaxBattlefieldID
+_G.GetMaxBattlefieldID = function(...) scans = scans + 1; return realMaxBattlefield(...) end
+for _ = 1, 10 do advance(1); ticker() end
+check(scans == 0, "disabled auto-reply ticker does not scan activity")
+db.enabled = true
+for _ = 1, 9 do advance(1); ticker() end
+check(scans > 0 and scans <= 4, "enabled ticker honours the activity refresh interval (" .. scans .. " scans in 9 s)")
+_G.GetMaxBattlefieldID = realMaxBattlefield
 module:OnDisable()
 print("auto-reply R1-07 queue/lifecycle: PASS " .. tests)
