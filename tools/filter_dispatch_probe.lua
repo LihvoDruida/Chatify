@@ -136,5 +136,22 @@ check("a second rule never lands inside the first rule's colour",
 check("a rule never lands inside a texture path",
     highlight({ rule("tex", "ff0000") }, "look |TInterface\\Icons\\tex.blp:0|t here") == "look |TInterface\\Icons\\tex.blp:0|t here")
 
+-- Localized clients name the numbered channels in their own language; the
+-- zone channel ID (arg7) still tells Trade, General and LFG apart.
+local function category(channelName, zoneChannelID)
+    local _, key = ns.GetChatifyEventCategory("CHAT_MSG_CHANNEL", "", channelName, "", "", zoneChannelID, 2, "", 0, 1)
+    return key
+end
+check("a localized Trade channel is recognised by its zone ID", category("2. Торговля - Город", 2) == "TRADE", category("2. Торговля - Город", 2))
+check("a localized General channel is recognised by its zone ID", category("1. Allgemein - Sturmwind", 1) == "GENERAL", category("1. Allgemein - Sturmwind", 1))
+check("a custom channel stays a plain channel", category("5. MeineGilde", 0) == "CHANNEL", category("5. MeineGilde", 0))
+
+db.spamChannelRules = { TRADE = false }
+lineCounter = lineCounter + 1
+local localized = dispatch(frames[1], "CHAT_MSG_CHANNEL", "WTS another shiny sword", "Fred-Realm", "", "2. Торговля - Город", "", "", 2, 2,
+    "Торговля - Город", 0, lineCounter, "Player-1-0002")
+check("turning Trade off also spares the localized Trade channel", localized ~= nil, localized)
+db.spamChannelRules = {}
+
 print(string.format("filter dispatch probe: %s (%d checks)", failures == 0 and "PASS" or "FAIL", checks))
 os.exit(failures == 0 and 0 or 1)
