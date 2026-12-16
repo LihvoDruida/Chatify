@@ -1089,6 +1089,13 @@ local function ContainsAny(value, ...)
     return false
 end
 
+-- Blizzard's language-independent zone channel IDs (CHAT_MSG_CHANNEL arg7).
+local ZONE_CHANNEL_KEYS = {
+    [1] = "GENERAL",
+    [2] = "TRADE",
+    [26] = "LFG",
+}
+
 local function GetEventCategory(eventName, ...)
     if eventName == "CHAT_MSG_GUILD" then return "GUILD", "GUILD" end
     if eventName == "CHAT_MSG_OFFICER" then return "GUILD", "OFFICER" end
@@ -1107,6 +1114,13 @@ local function GetEventCategory(eventName, ...)
             if ContainsAny(value, "TRADE") then return "CHANNEL", "TRADE" end
             if ContainsAny(value, "GENERAL") then return "CHANNEL", "GENERAL" end
             if ContainsAny(value, "LOOKINGFORGROUP", "LOOKING FOR GROUP", "LFG") then return "CHANNEL", "LFG" end
+        end
+        -- Localized clients name these channels in their own language
+        -- ("Торговля", "Allgemein"), so fall back to the zone channel ID (arg7).
+        local zoneChannelID = select(5, ...)
+        if type(zoneChannelID) == "number" and not IsSecretValue(zoneChannelID) then
+            local key = ZONE_CHANNEL_KEYS[zoneChannelID]
+            if key then return "CHANNEL", key end
         end
         return "CHANNEL", "CHANNEL"
     end
