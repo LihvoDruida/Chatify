@@ -118,5 +118,23 @@ check("the mention sound plays once per line", sounds == 1, sounds)
 shown = deliver("Malivil, are you there?", "Dave-Realm")
 check("the next mentioning line plays its own sound", sounds == 2, sounds)
 
+-- Mention highlighting must only touch visible text, never UI escape codes.
+local function highlight(rules, text)
+    db.mentionRules = rules
+    return ns.ApplyMentionRules(text, "CHAT_MSG_GUILD", "Erin-Realm")
+end
+local function rule(text, color)
+    return { text = text, color = color, sound = "None", channels = "ALL", ignoreCase = true, wholeWord = false, enabled = true }
+end
+local rare = "|cff0070dd|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r"
+check("a rule never lands inside an item colour code",
+    highlight({ rule("70", "ff0000") }, "lvl 70 with " .. rare) == "lvl |cffff000070|r with " .. rare,
+    highlight({ rule("70", "ff0000") }, "lvl 70 with " .. rare))
+check("a second rule never lands inside the first rule's colour",
+    highlight({ rule("tank", "00ff00"), rule("ff", "ff0000") }, "need tank") == "need |cff00ff00tank|r",
+    highlight({ rule("tank", "00ff00"), rule("ff", "ff0000") }, "need tank"))
+check("a rule never lands inside a texture path",
+    highlight({ rule("tex", "ff0000") }, "look |TInterface\\Icons\\tex.blp:0|t here") == "look |TInterface\\Icons\\tex.blp:0|t here")
+
 print(string.format("filter dispatch probe: %s (%d checks)", failures == 0 and "PASS" or "FAIL", checks))
 os.exit(failures == 0 and 0 or 1)
