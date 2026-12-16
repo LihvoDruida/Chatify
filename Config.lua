@@ -1254,10 +1254,34 @@ end
 -- Session-constant like GetBuildInterface, and queried even more often: cache it.
 local cachedModernSecretBuild
 
-function ns.IsModernSecretValueBuild()
-    if cachedModernSecretBuild ~= nil then
-        return cachedModernSecretBuild
-    end
+-- A negative answer cannot be frozen (restrictions may appear after load), but
+-- re-probing it on every call cost Classic clients the whole probe chain dozens
+-- of times per chat line. It is reused while the security globals are the same
+-- objects and for at most a second; a new or replaced API re-probes at once.
+local NEGATIVE_SECRET_PROBE_SECONDS = 1
+local negativeSecretProbeAt
+local negativeSecretKeys = {}
+
+local function SecretProbeKeysUnchanged()
+    return negativeSecretKeys[1] == _G.C_Secrets
+        and negativeSecretKeys[2] == _G.issecretvalue
+        and negativeSecretKeys[3] == _G.hasanysecretvalues
+        and negativeSecretKeys[4] == _G.canaccessvalue
+        and negativeSecretKeys[5] == _G.canaccessallvalues
+        and negativeSecretKeys[6] == ns.Client
+end
+
+local function RememberNegativeSecretProbe()
+    negativeSecretKeys[1] = _G.C_Secrets
+    negativeSecretKeys[2] = _G.issecretvalue
+    negativeSecretKeys[3] = _G.hasanysecretvalues
+    negativeSecretKeys[4] = _G.canaccessvalue
+    negativeSecretKeys[5] = _G.canaccessallvalues
+    negativeSecretKeys[6] = ns.Client
+    negativeSecretProbeAt = type(_G.GetTime) == "function" and _G.GetTime() or 0
+end
+
+local function ComputeModernSecretValueBuild()
 
     -- Prefer the API's own master switch when it exists. This avoids treating the
     -- Forever 1.60.x TOC as an old client merely because 16001 is numerically below
@@ -1290,6 +1314,28 @@ function ns.IsModernSecretValueBuild()
     -- Do not freeze a false answer: restrictions may become available later.
     if result then
         cachedModernSecretBuild = result
+    end
+    return result
+end
+
+function ns.IsModernSecretValueBuild()
+    if cachedModernSecretBuild ~= nil then
+        return cachedModernSecretBuild
+    end
+
+    if negativeSecretProbeAt and SecretProbeKeysUnchanged() then
+        local now = type(_G.GetTime) == "function" and _G.GetTime() or 0
+        local age = now - negativeSecretProbeAt
+        if age >= 0 and age < NEGATIVE_SECRET_PROBE_SECONDS then
+            return false
+        end
+    end
+
+    local result = ComputeModernSecretValueBuild()
+    if result then
+        negativeSecretProbeAt = nil
+    else
+        RememberNegativeSecretProbe()
     end
     return result
 end
@@ -2430,9 +2476,11 @@ function ns.IsProtectedChatValue(value)
     if type(canaccessvalue) ~= "function" then
         canaccessvalue = _G.canaccessvalue
     end
+    -- The cheap global checks go first: on clients without canaccessvalue
+    -- (every Classic flavour) the build probe was paid for every chat string.
     if type(issecretvalue) ~= "function"
-        and ns.IsModernSecretValueBuild()
-        and type(canaccessvalue) == "function" then
+        and type(canaccessvalue) == "function"
+        and ns.IsModernSecretValueBuild() then
         local ok, accessible = pcall(canaccessvalue, value)
         if not ok then
             return true
