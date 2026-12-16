@@ -21,6 +21,9 @@ local NORMALIZE_CACHE_LIMIT = 256
 local NormalizeCacheCursor = 0
 local FriendCache = {}
 local repeatCacheLastPrune = 0
+-- Set while a later chat frame re-formats a line the first frame already
+-- handled: the highlight is needed in every window, the sound only once.
+local suppressMentionSound = false
 
 -- Filter Engine 3.0
 -- Normalizes rendered WoW markup and common Unicode obfuscation before matching.
@@ -1129,6 +1132,9 @@ local function QueueMentionRuleSound(rule, index, eventName, author, ...)
     if not rule or eventName == "CHAT_MSG_WHISPER_INFORM" or eventName == "CHAT_MSG_BN_WHISPER_INFORM" then
         return
     end
+    if suppressMentionSound then
+        return
+    end
 
     if IsSelfAuthorForMention(author) then
         return
@@ -1377,6 +1383,51 @@ local function GetRepeatReason(db, forms, author, eventName, channelKey)
     end
 
     return nil
+end
+
+-- Blizzard runs message-event filters once per chat frame registered for the
+-- event, so one message reaches these filters once for every window that shows
+-- it. The repeat throttle stored the message on the first call and therefore
+-- reported the very same message as a repeat in the second window: a channel
+-- shown in two tabs (General plus a Trade tab, say) only ever appeared in one,
+-- and every such line was counted and logged as blocked spam. The keyword and
+-- repeat decision belongs to the message, not to the window, so it is made
+-- once per lineID (arg11, shared by every frame) and reused for the others.
+-- Events without a usable lineID (system lines use 0) are decided every time.
+local LINE_DECISION_LIMIT = 64
+local lineDecisions = {}
+local lineDecisionOrder = {}
+local lineDecisionCursor = 0
+
+local function GetChatLineID(...)
+    -- `...` starts at arg3 (after msg and author); lineID is arg11.
+    local lineID = select(9, ...)
+    if type(lineID) == "number" and lineID > 0 and not IsSecretValue(lineID) then
+        return lineID
+    end
+    return nil
+end
+ns.GetChatLineID = GetChatLineID
+
+local function GetLineDecision(lineID, eventName)
+    local entry = lineID and lineDecisions[lineID]
+    if entry and entry.event == eventName then
+        return entry
+    end
+    return nil
+end
+
+local function RememberLineDecision(lineID, eventName, blocked)
+    if not lineID then
+        return
+    end
+    lineDecisionCursor = lineDecisionCursor % LINE_DECISION_LIMIT + 1
+    local evicted = lineDecisionOrder[lineDecisionCursor]
+    if evicted ~= nil and evicted ~= lineID then
+        lineDecisions[evicted] = nil
+    end
+    lineDecisionOrder[lineDecisionCursor] = lineID
+    lineDecisions[lineID] = { event = eventName, blocked = blocked and true or false }
 end
 
 function ns.ProcessSpamMessage(eventName, msg, author, ...)
@@ -2133,6 +2184,16 @@ function ns.FormatLinksOnly(msg)
     return msg
 end
 
+function ns.FormatMessageSilently(msg, eventName, author, ...)
+    suppressMentionSound = true
+    local ok, result = pcall(ns.FormatMessage, msg, eventName, author, ...)
+    suppressMentionSound = false
+    if ok then
+        return result
+    end
+    return msg
+end
+
 function ns.FormatMessage(msg, eventName, author, ...)
     local db = DB()
     if type(msg) ~= "string" or not db then
@@ -2164,6 +2225,28 @@ function ns.FormatMessage(msg, eventName, author, ...)
     end
 
     return msg
+end
+
+-- Spam decision plus formatting for one readable line, shared by both filter
+-- processors. Callers have already cleared the payload (CanMutateChatPayload).
+-- The spam decision is made by the first chat frame of a line and reused by
+-- the others; only that first frame may play the mention sound.
+local function ProcessReadableLine(event, safeMsg, author, ...)
+    local lineID = GetChatLineID(...)
+    local entry = GetLineDecision(lineID, event)
+    if entry then
+        if entry.blocked then
+            return true
+        end
+        return false, ns.FormatMessageSilently(safeMsg, event, author, ...)
+    end
+
+    local blocked = ns.ProcessSpamMessage(event, safeMsg, author, ...) and true or false
+    RememberLineDecision(lineID, event, blocked)
+    if blocked then
+        return true
+    end
+    return false, ns.FormatMessage(safeMsg, event, author, ...)
 end
 
 local function SystemOnlyFilter(self, event, msg, author, ...)
@@ -2199,11 +2282,11 @@ local function LegacyMessageProcessor(self, event, msg, author, ...)
         end
     end
 
-    if type(ns.ProcessSpamMessage) == "function" and ns.ProcessSpamMessage(event, msg, author, ...) then
+    local blocked, output = ProcessReadableLine(event, msg, author, ...)
+    if blocked then
         return true
     end
-
-    return false, ns.FormatMessage(msg, event, author, ...), author, ...
+    return false, output, author, ...
 end
 
 local function RetailRestrictedProcessor(self, event, msg, author, ...)
@@ -2245,11 +2328,11 @@ local function RetailRestrictedProcessor(self, event, msg, author, ...)
         end
     end
 
-    if type(ns.ProcessSpamMessage) == "function" and ns.ProcessSpamMessage(event, msg, author, ...) then
+    local blocked, output = ProcessReadableLine(event, msg, author, ...)
+    if blocked then
         return true
     end
-
-    return false, ns.FormatMessage(msg, event, author, ...), author, ...
+    return false, output, author, ...
 end
 
 -- Installs the message-event filters appropriate for the current client.
