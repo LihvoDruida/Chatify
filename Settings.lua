@@ -636,6 +636,27 @@ function Chatify:GetOptions()
                                 set = function(info, val) self.db.profile.shortPlayerNames = val; ns.ApplyVisuals() end,
                                 get = function(info) return self.db.profile.shortPlayerNames == true end,
                             },
+                            senderLevel = {
+                                order = 6.1,
+                                name = T("Level After Sender Name"),
+                                desc = T("Show the character level after the sender's name, coloured by difficulty. The level is known for your group, guild, friends, /who results and players you target, mouse over or see on nameplates; other senders are shown without it."),
+                                type = "toggle",
+                                set = function(info, val)
+                                    self.db.profile.senderLevel = val
+                                    if val and type(ns.RefreshSenderLevels) == "function" then ns.RefreshSenderLevels() end
+                                    ns.ApplyVisuals()
+                                end,
+                                get = function(info) return self.db.profile.senderLevel == true end,
+                            },
+                            senderLevelHideMax = {
+                                order = 6.2,
+                                name = T("Hide Maximum Level"),
+                                desc = T("Leave the level out for characters at the maximum level, so only lower levels stand out."),
+                                type = "toggle",
+                                disabled = function() return not self.db.profile.senderLevel end,
+                                set = function(info, val) self.db.profile.senderLevelHideMax = val end,
+                                get = function(info) return self.db.profile.senderLevelHideMax == true end,
+                            },
                             senderRaceIcon = {
                                 order = 7,
                                 name = T("Race Icon Before Sender"),

@@ -180,6 +180,10 @@ local function TransformText(text, event, eventArgs, frame)
         if ok and type(value) == "string" then output = value end
     end
     output = ShortenVisiblePlayerNames(output)
+    if type(ns.AddSenderLevelToText) == "function" then
+        local ok, value = pcall(ns.AddSenderLevelToText, output)
+        if ok and type(value) == "string" then output = value end
+    end
     output = DecorateSender(output, eventArgs, frame)
     if type(ns.HighlightMentionsInRenderedLine) == "function" then
         local ok, value = pcall(ns.HighlightMentionsInRenderedLine, output)
