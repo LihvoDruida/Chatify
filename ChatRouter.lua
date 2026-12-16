@@ -273,6 +273,18 @@ local groupChannelTokens = {
     "|HBNplayer:",
 }
 
+-- The sender link carries the chat category:
+--     |Hplayer:Name-Realm:lineID:WHISPER:NAME|h[Name]|h whispers: ...
+-- Whisper lines have no channel link, so this is how they are recognised.
+-- The old fallback matched the text before "%s" in the localized templates:
+-- "%s whispers:" has none, so whispers were never protected, while "To %s: "
+-- exempted every line that merely contained "To ".
+local protectedChatCategories = {
+    PARTY = true, PARTY_LEADER = true, RAID = true, RAID_LEADER = true,
+    RAID_WARNING = true, INSTANCE_CHAT = true, INSTANCE_CHAT_LEADER = true,
+    GUILD = true, OFFICER = true, WHISPER = true, WHISPER_INFORM = true,
+}
+
 local function IsProtectedGroupLine(text)
     if type(text) ~= "string" then
         return false
@@ -284,21 +296,8 @@ local function IsProtectedGroupLine(text)
         end
     end
 
-    -- Whispers carry no channel link, so match the localized templates instead.
-    for _, template in ipairs({
-        _G.CHAT_WHISPER_GET, _G.CHAT_WHISPER_INFORM_GET,
-        _G.CHAT_BN_WHISPER_GET, _G.CHAT_BN_WHISPER_INFORM_GET,
-        _G.CHAT_RAID_WARNING_GET,
-    }) do
-        if type(template) == "string" then
-            local prefix = template:match("^([^%%]+)")
-            if prefix and #prefix >= 2 and text:find(prefix, 1, true) then
-                return true
-            end
-        end
-    end
-
-    return false
+    local category = text:match("|Hplayer:[^|]-:%d+:([A-Z_]+)")
+    return category ~= nil and protectedChatCategories[category] == true
 end
 
 local function ShouldSuppressForSpam(frameID, text)
