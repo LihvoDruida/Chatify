@@ -38,7 +38,7 @@ function Layout:Apply(options)
     appearance.groupText.order, appearance.groupTimestamps.order = 1, 4
     local text = appearance.groupText.args
     move(text, group(appearance, "senders", "Player Names & Icons", 2),
-        { "shortPlayerNames", "senderRaceIcon", "senderClassIcon", "senderIconScale", "senderIconOffset" })
+        { "shortPlayerNames", "senderLevel", "senderLevelHideMax", "senderRaceIcon", "senderClassIcon", "senderIconScale", "senderIconOffset" })
     move(text, group(appearance, "links", "Links & Tooltips", 3), { "urlColor", "hoverHyperlinkTooltips" })
     local stamp = appearance.groupTimestamps.args
     for _, key in ipairs({ "timestampID", "useServerTime", "timestampPost" }) do

@@ -90,6 +90,7 @@ run "R1-01 atomic profile backups" "$lua_cmd" tools/profile_integrity_probe.lua
 run "R1-02 post-hook lifecycle" "$lua_cmd" tools/frame_hook_lifecycle_probe.lua
 run "legacy AddMessage wrapper chain" "$lua_cmd" tools/addmessage_chain_probe.lua
 run "virtual chat never throttles group and whisper lines" "$lua_cmd" tools/router_group_probe.lua
+run "character level after the sender name" "$lua_cmd" tools/sender_level_probe.lua
 run "font resolution and retired font migration" "$lua_cmd" tools/font_migration_probe.lua
 run "R1-04 history/render/buffer parity" "$lua_cmd" tools/history_pipeline_probe.lua
 run "history storage budget is pruned once per burst" "$lua_cmd" tools/history_prune_probe.lua

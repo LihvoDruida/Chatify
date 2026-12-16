@@ -44,6 +44,7 @@ ChatQuickButtons.lua
 ChatComposer.lua
 ChatFilters.lua
 ChatOwnEcho.lua
+ChatSenderLevels.lua
 ChatTransforms.lua
 ChatHistory.lua
 ChatSounds.lua
