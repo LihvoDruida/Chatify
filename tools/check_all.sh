@@ -92,6 +92,7 @@ run "legacy AddMessage wrapper chain" "$lua_cmd" tools/addmessage_chain_probe.lu
 run "font resolution and retired font migration" "$lua_cmd" tools/font_migration_probe.lua
 run "R1-04 history/render/buffer parity" "$lua_cmd" tools/history_pipeline_probe.lua
 run "R1-05/06 friend identity and Unicode keywords" "$lua_cmd" tools/filter_identity_unicode_probe.lua
+run "spam decision and mention sound once per chat line" "$lua_cmd" tools/filter_dispatch_probe.lua
 run "R1-07 PvP/BG/LFG queues and pending returns" "$lua_cmd" tools/auto_reply_queue_probe.lua
 # The UI/UX probe runs the real AceGUI Lua, a packager external that a source
 # checkout does not contain. Point ACE3_PATH at an Ace3 checkout (or populate
