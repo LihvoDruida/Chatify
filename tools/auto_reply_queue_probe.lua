@@ -98,6 +98,17 @@ advance(310)
 lfgMode = "proposal"
 whisper("Proposal-Realm")
 check(#sent == 3 and last():find("? minutes", 1, true) ~= nil, "LFG proposal")
+-- The queue message is the player's own text: a literal "%" must not break it.
+do
+    local saved = addon.db.profile.autoReply.queueMessage
+    db.queueMessage = "Queued, about %s min left, 100% ready"
+    advance(310)
+    whisper("Percent-Realm")
+    check(#sent == 4 and last():find("about ? min left, 100% ready", 1, true) ~= nil,
+        "queue message with a literal percent sign (" .. last() .. ")")
+    db.queueMessage = saved
+    table.remove(sent)
+end
 -- Some hybrid clients expose RF but not LFD. Lua ipairs must not stop at nil.
 LE_LFG_CATEGORY_LFD = nil
 selectedLFGCategory = 2

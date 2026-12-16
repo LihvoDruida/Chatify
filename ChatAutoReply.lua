@@ -19,7 +19,6 @@ local pcall = pcall
 local math_floor = math.floor
 local Ambiguate = Ambiguate
 local string_find = string.find
-local string_format = string.format
 local string_lower = string.lower
 
 -- GetTime() is client uptime and resets to ~0 on every relog, so it MUST NOT be
@@ -425,11 +424,16 @@ local function GetCurrentActivity(forceRefresh)
         elseif inPvP and cfg.pvpMessage and cfg.pvpMessage ~= "" then
             return cfg.pvpMessage, true
         elseif inQueue and cfg.queueMessage and cfg.queueMessage ~= "" then
+            -- The message is the player's text, not a format string: only the
+            -- first "%s" is a placeholder. string.format raised on any other
+            -- "%" ("100% ready"), and the error lost every reply while queued.
             local formatted = cfg.queueMessage
-            if string_find(formatted, "%s", 1, true) then
-                formatted = string_format(formatted, waitMinutes ~= nil and tostring(waitMinutes) or "?")
+            local waitText = waitMinutes ~= nil and tostring(waitMinutes) or "?"
+            local start, finish = string_find(formatted, "%s", 1, true)
+            if start then
+                formatted = formatted:sub(1, start - 1) .. waitText .. formatted:sub(finish + 1)
             else
-                formatted = formatted .. " " .. (waitMinutes ~= nil and tostring(waitMinutes) or "?")
+                formatted = formatted .. " " .. waitText
             end
             if queueName and queueName ~= "" then
                 formatted = formatted .. " (" .. queueName .. ")"
