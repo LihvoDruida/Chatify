@@ -406,6 +406,29 @@ function ns.PruneChatifyHistoryStorage()
     return total, budget
 end
 
+-- The full prune walks every stored line of every tab to measure them. It used
+-- to run after each line written to history, once per chat window showing the
+-- line: with ten tabs of 250 lines that was ~0.3 ms per window per message,
+-- more than the whole chat filter pipeline. The budget is a cap on the size of
+-- SavedVariables, and the logout/leaving-world save prunes before writing, so
+-- the per-line callers only ask for one coalesced prune a second later.
+local HISTORY_PRUNE_DELAY = 1
+local historyPrunePending = false
+
+function ns.RequestChatifyHistoryPrune()
+    if historyPrunePending then
+        return
+    end
+    historyPrunePending = true
+    local function run()
+        historyPrunePending = false
+        ns.PruneChatifyHistoryStorage()
+    end
+    if not (type(ns.SafeAfter) == "function" and ns.SafeAfter(HISTORY_PRUNE_DELAY, run)) then
+        run()
+    end
+end
+
 function ns.GetHistoryStorageBudgetBytes()
     return GetHistoryBudgetBytes()
 end
@@ -421,9 +444,7 @@ local function AddFrameHistory(chatID, message, limit)
 
     frameHistory[chatID] = frameHistory[chatID] or {}
     AddWithLimit(frameHistory[chatID], message, limit)
-    if type(ns.PruneChatifyHistoryStorage) == "function" then
-        ns.PruneChatifyHistoryStorage()
-    end
+    ns.RequestChatifyHistoryPrune()
 end
 
 -- Exact per-frame history capture. Blizzard has already routed a line to the
