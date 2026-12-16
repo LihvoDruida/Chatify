@@ -1,3 +1,9 @@
+## Unreleased — Character level next to the sender
+
+- New option **Level After Sender Name** (Appearance → Player Names & Icons, off by default) shows the character level after the sender's name, e.g. `[Bob:70]`, coloured by difficulty. Clicking the name works as before.
+- The game does not send the level with chat messages, so it is shown for characters the client knows: your group, guild, friends, `/who` results and players you target, mouse over or see on nameplates. Other senders appear without a level.
+- **Hide Maximum Level** leaves the level out for max-level characters, so only lower levels stand out.
+
 ## Unreleased — Diagnostics: faster chat filters and bug fixes
 
 - **Several chat windows:** a line shown in more than one window is no longer hidden as a "repeat" in the second window. Spam statistics and the mention sound now count each message once, and the formatted text is reused for the other windows instead of being rebuilt (about 2.5× less Lua work per line with four windows).
